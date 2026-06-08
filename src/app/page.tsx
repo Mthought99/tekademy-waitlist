@@ -1,61 +1,79 @@
-'use client';
-import { useState } from 'react';
-import { MessageLight } from '@/components/ui/MessageLight';
-import svgPaths from '../imports/svg-nnro62bv6a';
+"use client";
+import { useState } from "react";
+import { MessageLight } from "@/components/ui/MessageLight";
+import { toast } from "sonner";
+import svgPaths from "../imports/svg-nnro62bv6a";
 
 export default function App() {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [messageType, setMessageType] = useState<'success' | 'error' | null>(null);
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<"success" | "error" | null>(
+    null,
+  );
 
   const handleSubmit: React.FormEventHandler<HTMLFormElement> = async (e) => {
     e.preventDefault();
-    setMessage('');
+    setMessage("");
 
     if (!email) {
-      setMessageType('error');
-      setMessage('Please enter your email');
+      setMessageType("error");
+      setMessage("Please enter your email");
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      setMessageType('error');
-      setMessage('Please enter a valid email');
+      setMessageType("error");
+      setMessage("Please enter a valid email");
       return;
     }
 
     setIsLoading(true);
 
     try {
-      setMessageType('success');
-      setMessage('Congratulations! You are now on the waitlist. Check your email for updates.');
-      setEmail('');
-
-      if (typeof window !== 'undefined') {
-        const confettiModule = await import('canvas-confetti');
-        const confetti = confettiModule.default ?? confettiModule;
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
+      // setMessageType("success");
+      setMessage("");
+      setEmail("");
+      const res = await fetch("/api/email", {
+        method: "POST",
+        body: JSON.stringify({ email: email }),
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        console.log("BAD RESPONSE", res.status);
+        toast.error(data.error);
+      } else {
+        if (typeof window !== "undefined") {
+          const confettiModule = await import("canvas-confetti");
+          const confetti = confettiModule.default ?? confettiModule;
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 },
+          });
+        }
+        toast.success( data.message )
       }
     } catch (error) {
-      setMessageType('error');
-      setMessage('Something went wrong. Please try again.');
+      setMessageType("error");
+      setMessage("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
-  
+
   return (
     <div className="bg-[#001012] relative size-full min-h-screen flex flex-col items-center justify-center overflow-hidden">
-      
       <div className="absolute top-[30px] md:top-[60px] flex items-center gap-2">
         <div className="relative w-[32px] md:w-[40px] h-[37px] md:h-[46px]">
-          <svg className="absolute block inset-0 size-full" fill="none" preserveAspectRatio="none" viewBox="0 0 40.0269 46">
+          <svg
+            className="absolute block inset-0 size-full"
+            fill="none"
+            preserveAspectRatio="none"
+            viewBox="0 0 40.0269 46"
+          >
             <path
               clipRule="evenodd"
               d={svgPaths.p1a3d9000}
@@ -84,7 +102,10 @@ export default function App() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col md:flex-row gap-[11px] items-center w-full max-w-[654px]">
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col md:flex-row gap-[11px] items-center w-full max-w-[654px]"
+        >
           <div className="bg-[#001012] flex-1 h-[48px] relative rounded-[8px] border border-[#a8d727] w-full">
             <div className="flex items-center h-full">
               <div className="flex items-center justify-center p-[14px] size-[48px] rounded-l-[6px]">
@@ -105,16 +126,14 @@ export default function App() {
             type="submit"
             className="bg-[#a8d727] h-[48px] px-[25px] rounded-[6px] font-['Inter',sans-serif] font-normal text-[14px] md:text-[16px] text-[#0a3033] whitespace-nowrap hover:bg-[#95c320] transition-colors w-full md:w-auto"
           >
-            {isLoading ? 'Joining...' : 'Join the Waitlist'}
+            {isLoading ? "Joining..." : "Join the Waitlist"}
           </button>
         </form>
       </div>
       {message && (
         <p
           className={`text-sm font-medium mt-5 px-4 text-center ${
-            messageType === 'success'
-              ? 'text-white'
-              : 'text-red-600'
+            messageType === "success" ? "text-white" : "text-red-600"
           }`}
         >
           {message}
